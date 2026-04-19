@@ -1,0 +1,58 @@
+from flask import Flask, request, jsonify
+import requests
+from datetime import datetime
+import json
+
+app = Flask(__name__)
+
+BASE_API = "https://exploits-api.site/anish/api.php"
+
+@app.route('/monuapi', methods=['GET'])
+def monu_api():
+    number = request.args.get('num')
+
+    if not number:
+        return jsonify({"error": "Number is required"}), 400
+
+    try:
+        params = {
+            "key": "number",
+            "num": number
+        }
+
+        response = requests.get(BASE_API, params=params)
+        data = response.json()
+
+        # Date & Time
+        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        # Save log
+        log_data = {
+            "number": number,
+            "time": current_time,
+            "response": data
+        }
+
+        try:
+            with open("logs.json", "r") as f:
+                logs = json.load(f)
+        except:
+            logs = []
+
+        logs.append(log_data)
+
+        with open("logs.json", "w") as f:
+            json.dump(logs, f, indent=4)
+
+        return jsonify({
+            "owner": "Monu API",
+            "time": current_time,
+            "data": data
+        })
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
